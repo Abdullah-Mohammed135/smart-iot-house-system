@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart House</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard-shell">
+
+        <aside class="sidebar">
+        <a href="/" class="logo">
+            <img src="{{ url_for('static', filename='image/SH.png') }}" class="logo-img">
+
+            <div class="logo-text-group">
+                <span class="logo-text">Smart House</span>
+                <span class="logo-sub">Control Center</span>
+            </div>
+        </a>
+
+            <nav class="nav-section">
+                <div class="nav-label">Main</div>
+
+                <a href="/" class="nav-item active">
+                    <span class="nav-icon">⌂</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="/stats" class="nav-item">
+                    <span class="nav-icon">◔</span>
+                    <span>Statistics</span>
+                </a>
+
+                <a href="/activity" class="nav-item">
+                    <span class="nav-icon">☰</span>
+                    <span>Activity</span>
+                </a>
+
+                <a href="/about" class="nav-item">
+                    <span class="nav-icon">ℹ</span>
+                    <span>About</span>
+                </a>
+            </nav>
+
+            <nav class="nav-section">
+                <div class="nav-label">System</div>
+
+                <div class="nav-card">
+                    <div class="nav-card-title">Automation</div>
+                    <div class="nav-card-text">
+                        Switch between automatic house behavior and manual control.
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="live-chip" data-live-chip>
+                    <span class="live-dot"></span>
+                    <span data-live-text>Live</span>
+                </div>
+
+                <button class="logout-btn" onclick="logoutJWT()">
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <section class="page-header">
+                <div>
+                    <h1 class="page-title">Dashboard</h1>
+                    <p class="page-subtitle">
+                        Monitor sensors, automation status, and control your smart house.
+                    </p>
+                </div>
+
+                <div class="header-actions">
+                    <a href="/stats" class="header-btn">
+                        Open Charts
+                    </a>
+                </div>
+            </section>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Temperature</div>
+                    <div class="stat-value"><span id="temperature">--</span><span class="stat-unit">°C</span></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Humidity</div>
+                    <div class="stat-value"><span id="humidity">--</span><span class="stat-unit">%</span></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Garage PIR</div>
+                    <div class="stat-pill" id="pir">--</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Window Button</div>
+                    <div class="stat-pill" id="button">--</div>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Control Mode</h2>
+                        <p class="card-subtitle">Choose how the house should operate</p>
+                    </div>
+                </div>
+
+                <div class="ios-segmented wide" id="modeSelector">
+                    <div class="ios-slider"></div>
+
+                    <button class="ios-option active" id="autoBtn" onclick="selectMode('auto', this)">
+                        <span class="ios-title">Auto</span>
+                        <span class="ios-sub">Live monitoring</span>
+                    </button>
+
+                    <button class="ios-option" id="manualBtn" onclick="selectMode('manual', this)">
+                        <span class="ios-title">Manual</span>
+                        <span class="ios-sub">Direct control</span>
+                    </button>
+                </div>
+
+                <div class="status-box" id="modeStatus">Auto mode enabled</div>
+            </section>
+
+            <section id="autoSection" class="content-grid">
+
+                <div class="content-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">Environment Monitoring</h2>
+                            <p class="card-subtitle">Realtime state of sensors and room conditions</p>
+                        </div>
+                    </div>
+
+                    <div class="mini-grid">
+                        <div class="mini-card">
+                            <div class="mini-label">Temperature</div>
+                            <div class="mini-value"><span id="temperatureAuto">--</span> °C</div>
+                        </div>
+
+                        <div class="mini-card">
+                            <div class="mini-label">Humidity</div>
+                            <div class="mini-value"><span id="humidityAuto">--</span> %</div>
+                        </div>
+
+                        <div class="mini-card">
+                            <div class="mini-label">Motion</div>
+                            <div class="mini-value" id="pirAuto">--</div>
+                        </div>
+
+                        <div class="mini-card">
+                            <div class="mini-label">Button</div>
+                            <div class="mini-value" id="buttonAuto">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">Auto Components</h2>
+                            <p class="card-subtitle">What the automatic logic is doing now</p>
+                        </div>
+                    </div>
+
+                    <div class="component-list">
+                        <div class="component-row">
+                            <span>Relay</span>
+                            <strong id="relayStatus">--</strong>
+                        </div>
+
+                        <div class="component-row">
+                            <span>Buzzer</span>
+                            <strong id="buzzerStatus">--</strong>
+                        </div>
+
+                        <div class="component-row">
+                            <span>Garage Servo</span>
+                            <strong><span id="servo1Angle">--</span>°</strong>
+                        </div>
+
+                        <div class="component-row">
+                            <span>Window Servo</span>
+                            <strong><span id="servo2Angle">--</span>°</strong>
+                        </div>
+                    </div>
+
+                    <div class="rgb-monitor">
+                        <div class="rgb-monitor-label">RGB Status</div>
+                        <div id="rgbPreview" class="rgb-preview"></div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="manualSection" class="content-grid" style="display:none;">
+
+                <div class="content-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">Switch Controls</h2>
+                            <p class="card-subtitle">Relay and buzzer selector controls</p>
+                        </div>
+                    </div>
+
+                    <div class="control-block">
+                        <label>Relay</label>
+                        <div class="ios-segmented small" id="relaySelector">
+                            <div class="ios-slider"></div>
+
+                            <button class="ios-option active" onclick="selectRelay('on', this)">
+                                <span class="ios-title">ON</span>
+                            </button>
+
+                            <button class="ios-option" onclick="selectRelay('off', this)">
+                                <span class="ios-title">OFF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="control-block">
+                        <label>Buzzer</label>
+                        <div class="ios-segmented small" id="buzzerSelector">
+                            <div class="ios-slider"></div>
+
+                            <button class="ios-option active" onclick="selectBuzzer('on', this)">
+                                <span class="ios-title">ON</span>
+                            </button>
+
+                            <button class="ios-option" onclick="selectBuzzer('off', this)">
+                                <span class="ios-title">OFF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">Servo Control</h2>
+                            <p class="card-subtitle">Move garage and Window servos manually</p>
+                        </div>
+                    </div>
+
+                    <div class="control-block">
+                        <label for="servo1">Garage Servo</label>
+                        <input type="range" min="0" max="180" id="servo1" oninput="setServo(1, this.value)">
+                    </div>
+
+                    <div class="control-block">
+                        <label for="servo2">Window Servo</label>
+                        <input type="range" min="0" max="180" id="servo2" oninput="setServo(2, this.value)">
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h2 class="card-title">RGB Control</h2>
+                            <p class="card-subtitle">Set manual RGB values</p>
+                        </div>
+                    </div>
+
+                    <div class="control-block">
+                        <label for="r">Red</label>
+                        <input type="range" min="0" max="255" id="r" oninput="updateRGB()">
+                    </div>
+
+                    <div class="control-block">
+                        <label for="g">Green</label>
+                        <input type="range" min="0" max="255" id="g" oninput="updateRGB()">
+                    </div>
+
+                    <div class="control-block">
+                        <label for="b">Blue</label>
+                        <input type="range" min="0" max="255" id="b" oninput="updateRGB()">
+                    </div>
+
+                    <div id="colorPreview" class="rgb-preview large"></div>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='common.js') }}"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

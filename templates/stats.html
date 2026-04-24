@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistics - Smart House</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0"></script>
+</head>
+<body>
+    <div class="dashboard-shell">
+
+      <aside class="sidebar">
+        <a href="/" class="logo">
+            <img src="{{ url_for('static', filename='image/SH.png') }}" class="logo-img">
+
+            <div class="logo-text-group">
+                <span class="logo-text">Smart House</span>
+                <span class="logo-sub">Control Center</span>
+            </div>
+        </a>
+
+            <nav class="nav-section">
+                <div class="nav-label">Main</div>
+
+                <a href="/" class="nav-item">
+                    <span class="nav-icon">⌂</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="/stats" class="nav-item active">
+                    <span class="nav-icon">◔</span>
+                    <span>Statistics</span>
+                </a>
+
+                <a href="/activity" class="nav-item">
+                    <span class="nav-icon">☰</span>
+                    <span>Activity</span>
+                </a>
+
+                <a href="/about" class="nav-item">
+                    <span class="nav-icon">ℹ</span>
+                    <span>About</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="live-chip" data-live-chip>
+                    <span class="live-dot"></span>
+                    <span data-live-text>Live</span>
+                </div>
+
+                <button class="logout-btn" onclick="logoutJWT()">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <section class="page-header">
+                <div>
+                    <h1 class="page-title">Statistics</h1>
+                    <p class="page-subtitle">
+                        Separate charts with thresholds, alert zone, gradient fill, and min/max markers.
+                    </p>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Global Controls</h2>
+                        <p class="card-subtitle">Chart mode and navigation</p>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <label>Chart Mode</label>
+                    <div class="ios-segmented small" id="scrollSelector">
+                        <div class="ios-slider"></div>
+
+                        <button class="ios-option active" onclick="setScrollMode(true, this)">
+                            <span class="ios-title">Auto</span>
+                            <span class="ios-sub">Scrolling</span>
+                        </button>
+
+                        <button class="ios-option" onclick="setScrollMode(false, this)">
+                            <span class="ios-title">Manual</span>
+                            <span class="ios-sub">Pan / Zoom</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="header-btn" onclick="resetZoomChart()">Reset Zoom</button>
+                    <a href="/" class="header-btn">Dashboard</a>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Temperature</h2>
+                        <p class="card-subtitle">Realtime temperature with 40°C threshold</p>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <label>Temperature Time Range</label>
+                    <div class="ios-segmented small" id="tempRangeSelector">
+                        <div class="ios-slider"></div>
+
+                        <button class="ios-option active" onclick="setTempRange(5, this)">
+                            <span class="ios-title">5m</span>
+                        </button>
+
+                        <button class="ios-option" onclick="setTempRange(10, this)">
+                            <span class="ios-title">10m</span>
+                        </button>
+
+                        <button class="ios-option" onclick="setTempRange(30, this)">
+                            <span class="ios-title">30m</span>
+                        </button>
+
+                        <button class="ios-option" onclick="setTempRange(60, this)">
+                            <span class="ios-title">60m</span>
+                        </button>
+                    </div>
+                </div>
+
+                <canvas id="tempChart" height="110"></canvas>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Humidity</h2>
+                        <p class="card-subtitle">Realtime humidity with alert zone above 65%</p>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <label>Humidity Time Range</label>
+                    <div class="ios-segmented small" id="humRangeSelector">
+                        <div class="ios-slider"></div>
+
+                        <button class="ios-option active" onclick="setHumRange(5, this)">
+                            <span class="ios-title">5m</span>
+                        </button>
+
+                        <button class="ios-option" onclick="setHumRange(10, this)">
+                            <span class="ios-title">10m</span>
+                        </button>
+
+                        <button class="ios-option" onclick="setHumRange(30, this)">
+                            <span class="ios-title">30m</span>
+                        </button>
+
+                        <button class="ios-option" onclick="setHumRange(60, this)">
+                            <span class="ios-title">60m</span>
+                        </button>
+                    </div>
+                </div>
+
+                <canvas id="humChart" height="110"></canvas>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='common.js') }}"></script>
+    <script>
+        const thresholdPlugin = {
+            id: "thresholdPlugin",
+            beforeDraw(chart, args, pluginOptions) {
+                const { ctx, chartArea, scales } = chart;
+                if (!chartArea) return;
+
+                if (pluginOptions && typeof pluginOptions.thresholdValue === "number") {
+                    const y = scales.y.getPixelForValue(pluginOptions.thresholdValue);
+
+                    ctx.save();
+                    ctx.strokeStyle = pluginOptions.thresholdColor || "#ef4444";
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(chartArea.left, y);
+                    ctx.lineTo(chartArea.right, y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    if (pluginOptions.thresholdLabel) {
+                        ctx.fillStyle = pluginOptions.thresholdColor || "#ef4444";
+                        ctx.font = "bold 12px Arial";
+                        ctx.fillText(pluginOptions.thresholdLabel, chartArea.left + 8, y - 8);
+                    }
+                    ctx.restore();
+                }
+
+                if (pluginOptions && typeof pluginOptions.alertZoneFrom === "number") {
+                    const yTop = scales.y.getPixelForValue(scales.y.max);
+                    const yFrom = scales.y.getPixelForValue(pluginOptions.alertZoneFrom);
+
+                    ctx.save();
+                    ctx.fillStyle = pluginOptions.alertZoneColor || "rgba(239,68,68,0.10)";
+                    ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yFrom - yTop);
+
+                    if (pluginOptions.alertZoneLabel) {
+                        ctx.fillStyle = "#fca5a5";
+                        ctx.font = "bold 12px Arial";
+                        ctx.fillText(pluginOptions.alertZoneLabel, chartArea.left + 8, yTop + 16);
+                    }
+                    ctx.restore();
+                }
+            }
+        };
+
+        const minMaxPlugin = {
+            id: "minMaxPlugin",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                const dataset = chart.data.datasets[0];
+                const meta = chart.getDatasetMeta(0);
+
+                if (!dataset || !dataset.data || dataset.data.length === 0) return;
+
+                let minIndex = 0;
+                let maxIndex = 0;
+
+                for (let i = 1; i < dataset.data.length; i++) {
+                    if (dataset.data[i] < dataset.data[minIndex]) minIndex = i;
+                    if (dataset.data[i] > dataset.data[maxIndex]) maxIndex = i;
+                }
+
+                const points = [minIndex, maxIndex];
+                const labels = [
+                    `Min: ${dataset.data[minIndex]}`,
+                    `Max: ${dataset.data[maxIndex]}`
+                ];
+
+                points.forEach((idx, i) => {
+                    const point = meta.data[idx];
+                    if (!point) return;
+
+                    const x = point.x;
+                    const y = point.y;
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(x, y, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = dataset.borderColor;
+                    ctx.stroke();
+
+                    ctx.fillStyle = "#f8fafc";
+                    ctx.font = "bold 12px Arial";
+                    ctx.fillText(labels[i], x + 8, y - 8);
+                    ctx.restore();
+                });
+            }
+        };
+
+        Chart.register(thresholdPlugin, minMaxPlugin);
+
+        let tempChart;
+        let humChart;
+        let tempMinutes = 5;
+        let humMinutes = 5;
+        let autoScroll = true;
+
+        function moveSelector(containerId, selectedButton) {
+            const container = document.getElementById(containerId);
+            if (!container || !selectedButton) return;
+
+            const slider = container.querySelector(".ios-slider");
+            const buttons = container.querySelectorAll(".ios-option");
+
+            buttons.forEach(btn => btn.classList.remove("active"));
+            selectedButton.classList.add("active");
+
+            if (!slider) return;
+
+            const containerRect = container.getBoundingClientRect();
+            const buttonRect = selectedButton.getBoundingClientRect();
+
+            slider.style.width = `${buttonRect.width}px`;
+            slider.style.transform = `translateX(${buttonRect.left - containerRect.left - 6}px)`;
+        }
+
+        function setTempRange(minutes, btn) {
+            tempMinutes = minutes;
+            moveSelector("tempRangeSelector", btn);
+            loadTemperatureHistory();
+        }
+
+        function setHumRange(minutes, btn) {
+            humMinutes = minutes;
+            moveSelector("humRangeSelector", btn);
+            loadHumidityHistory();
+        }
+
+        function setScrollMode(value, btn) {
+            autoScroll = value;
+            moveSelector("scrollSelector", btn);
+        }
+
+        function resetZoomChart() {
+            if (tempChart) tempChart.resetZoom();
+            if (humChart) humChart.resetZoom();
+        }
+
+        function makeGradient(canvas, colorTop, colorBottom) {
+            const ctx = canvas.getContext("2d");
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, colorTop);
+            gradient.addColorStop(1, colorBottom);
+            return gradient;
+        }
+
+        function chartOptions(lineColor, unit, extra = {}) {
+            return {
+                responsive: true,
+                animation: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#f8fafc"
+                        }
+                    },
+                    zoom: {
+                        pan: {
+                            enabled: true,
+                            mode: "x"
+                        },
+                        zoom: {
+                            wheel: {
+                                enabled: true
+                            },
+                            pinch: {
+                                enabled: true
+                            },
+                            mode: "x"
+                        }
+                    },
+                    thresholdPlugin: extra.thresholdPlugin || {}
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: "#94a3b8"
+                        },
+                        grid: {
+                            color: "rgba(255,255,255,0.06)"
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            color: lineColor
+                        },
+                        title: {
+                            display: true,
+                            text: unit,
+                            color: lineColor
+                        },
+                        grid: {
+                            color: "rgba(255,255,255,0.06)"
+                        }
+                    }
+                }
+            };
+        }
+
+        async function fetchHistory(minutes) {
+            const res = await fetch(`/api/history?minutes=${minutes}`, {
+                headers: authHeaders()
+            });
+
+            if (res.status === 401) {
+                logoutJWT();
+                return null;
+            }
+
+            if (!res.ok) return null;
+            return await res.json();
+        }
+
+        async function loadTemperatureHistory() {
+            const data = await fetchHistory(tempMinutes);
+            if (!data) return;
+
+            const labels = data.map(item => {
+                const ts = item.timestamp || "";
+                return ts.length >= 16 ? ts.slice(11, 16) : ts;
+            });
+
+            const temps = data.map(item => item.temperature);
+
+            const tempCanvas = document.getElementById("tempChart");
+            const tempGradient = makeGradient(
+                tempCanvas,
+                "rgba(0, 210, 211, 0.28)",
+                "rgba(0, 210, 211, 0.02)"
+            );
+
+            if (!tempChart) {
+                tempChart = new Chart(tempCanvas, {
+                    type: "line",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: "Temperature °C",
+                            data: temps,
+                            borderColor: "#00d2d3",
+                            backgroundColor: tempGradient,
+                            borderWidth: 3,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            fill: true
+                        }]
+                    },
+                    options: chartOptions("#00d2d3", "°C", {
+                        thresholdPlugin: {
+                            thresholdValue: 40,
+                            thresholdColor: "#ef4444",
+                            thresholdLabel: "40°C threshold"
+                        }
+                    })
+                });
+            } else {
+                tempChart.data.labels = labels;
+                tempChart.data.datasets[0].data = temps;
+                tempChart.data.datasets[0].backgroundColor = tempGradient;
+                tempChart.update("none");
+
+                if (autoScroll) tempChart.resetZoom();
+            }
+        }
+
+        async function loadHumidityHistory() {
+            const data = await fetchHistory(humMinutes);
+            if (!data) return;
+
+            const labels = data.map(item => {
+                const ts = item.timestamp || "";
+                return ts.length >= 16 ? ts.slice(11, 16) : ts;
+            });
+
+            const hums = data.map(item => item.humidity);
+
+            const humCanvas = document.getElementById("humChart");
+            const humGradient = makeGradient(
+                humCanvas,
+                "rgba(34, 197, 94, 0.28)",
+                "rgba(34, 197, 94, 0.02)"
+            );
+
+            if (!humChart) {
+                humChart = new Chart(humCanvas, {
+                    type: "line",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: "Humidity %",
+                            data: hums,
+                            borderColor: "#22c55e",
+                            backgroundColor: humGradient,
+                            borderWidth: 3,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            fill: true
+                        }]
+                    },
+                    options: chartOptions("#22c55e", "%", {
+                        thresholdPlugin: {
+                            alertZoneFrom: 65,
+                            alertZoneColor: "rgba(239,68,68,0.10)",
+                            alertZoneLabel: "Alert zone > 65%"
+                        }
+                    })
+                });
+            } else {
+                humChart.data.labels = labels;
+                humChart.data.datasets[0].data = hums;
+                humChart.data.datasets[0].backgroundColor = humGradient;
+                humChart.update("none");
+
+                if (autoScroll) humChart.resetZoom();
+            }
+        }
+
+        async function refreshCharts() {
+            await checkEsp32Live();
+            await loadTemperatureHistory();
+            await loadHumidityHistory();
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const ok = await verifyLogin();
+            if (!ok) return;
+
+            startGlobalLiveMonitor();
+
+            const scrollSelector = document.getElementById("scrollSelector");
+            if (scrollSelector) {
+                const firstBtn = scrollSelector.querySelectorAll(".ios-option")[0];
+                if (firstBtn) moveSelector("scrollSelector", firstBtn);
+            }
+
+            const tempSelector = document.getElementById("tempRangeSelector");
+            if (tempSelector) {
+                const firstBtn = tempSelector.querySelectorAll(".ios-option")[0];
+                if (firstBtn) moveSelector("tempRangeSelector", firstBtn);
+            }
+
+            const humSelector = document.getElementById("humRangeSelector");
+            if (humSelector) {
+                const firstBtn = humSelector.querySelectorAll(".ios-option")[0];
+                if (firstBtn) moveSelector("humRangeSelector", firstBtn);
+            }
+
+            await refreshCharts();
+            setInterval(refreshCharts, 5000);
+        });
+    </script>
+</body>
+</html>

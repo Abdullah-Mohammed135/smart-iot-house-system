@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - Smart House</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard-shell">
+
+        <aside class="sidebar">
+            <a href="/" class="logo">
+                <img src="{{ url_for('static', filename='image/SH.png') }}" class="logo-img">
+
+                <div class="logo-text-group">
+                    <span class="logo-text">Smart House</span>
+                    <span class="logo-sub">Control Center</span>
+                </div>
+            </a>
+
+            <nav class="nav-section">
+                <div class="nav-label">Main</div>
+
+                <a href="/" class="nav-item">
+                    <span class="nav-icon">⌂</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="/stats" class="nav-item">
+                    <span class="nav-icon">◔</span>
+                    <span>Statistics</span>
+                </a>
+
+                <a href="/activity" class="nav-item">
+                    <span class="nav-icon">☰</span>
+                    <span>Activity</span>
+                </a>
+
+                <a href="/about" class="nav-item active">
+                    <span class="nav-icon">ℹ</span>
+                    <span>About</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="live-chip" data-live-chip>
+                    <span class="live-dot"></span>
+                    <span data-live-text>Live</span>
+                </div>
+
+                <button class="logout-btn" onclick="logoutJWT()">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <section class="page-header">
+                <div>
+                    <h1 class="page-title">About This Project</h1>
+                    <p class="page-subtitle">
+                        Smart IoT House with real-time monitoring and control
+                    </p>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Project Overview</h2>
+                        <p class="card-subtitle">What this system is and why it was built</p>
+                    </div>
+                </div>
+
+                <p style="color: var(--muted); line-height: 1.8; margin: 0;">
+                    This project is a complete <strong>Smart House IoT System</strong> built using
+                    ESP32 hardware, sensors, actuators, and a Flask web dashboard.
+                    It allows the user to monitor environmental conditions in real time
+                    and control house components manually or automatically through a secure web interface.
+                </p>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Core Features</h2>
+                        <p class="card-subtitle">Main capabilities of the smart house</p>
+                    </div>
+                </div>
+
+                <div class="mini-grid">
+                    <div class="mini-card">
+                        <div class="mini-label">Sensors</div>
+                        <div class="mini-value">DHT + PIR + Button</div>
+                    </div>
+
+                    <div class="mini-card">
+                        <div class="mini-label">Actuators</div>
+                        <div class="mini-value">Relay + Buzzer + 2 Servos + RGB</div>
+                    </div>
+
+                    <div class="mini-card">
+                        <div class="mini-label">Backend</div>
+                        <div class="mini-value">Flask + JWT + SQLite</div>
+                    </div>
+
+                    <div class="mini-card">
+                        <div class="mini-label">Frontend</div>
+                        <div class="mini-value">Realtime Dashboard + Charts</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Automation Logic</h2>
+                        <p class="card-subtitle">How the system behaves in Auto mode</p>
+                    </div>
+                </div>
+
+                <div class="component-list">
+                    <div class="component-row">
+                        <span>PIR detects a car</span>
+                        <strong>Garage servo opens</strong>
+                    </div>
+
+                    <div class="component-row">
+                        <span>Button is pressed</span>
+                        <strong>Window servo opens</strong>
+                    </div>
+
+                    <div class="component-row">
+                        <span>Temperature below 25°C</span>
+                        <strong>RGB shifts toward blue</strong>
+                    </div>
+
+                    <div class="component-row">
+                        <span>Temperature at 25°C</span>
+                        <strong>RGB becomes green</strong>
+                    </div>
+
+                    <div class="component-row">
+                        <span>Temperature above 25°C</span>
+                        <strong>RGB shifts toward red</strong>
+                    </div>
+
+                    <div class="component-row">
+                        <span>Temperature above 40°C</span>
+                        <strong>Buzzer alarm turns on</strong>
+                    </div>
+
+                    <div class="component-row">
+                        <span>Humidity at or above 65%</span>
+                        <strong>Relay turns on</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Operating Modes</h2>
+                        <p class="card-subtitle">Two ways to run the house</p>
+                    </div>
+                </div>
+
+                <div class="mini-grid">
+                    <div class="mini-card">
+                        <div class="mini-label">Auto Mode</div>
+                        <div class="mini-value">System decisions are based on live sensors</div>
+                    </div>
+
+                    <div class="mini-card">
+                        <div class="mini-label">Manual Mode</div>
+                        <div class="mini-value">User directly controls devices from the dashboard</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Purpose</h2>
+                        <p class="card-subtitle">Why this project matters</p>
+                    </div>
+                </div>
+
+                <p style="color: var(--muted); line-height: 1.8; margin: 0;">
+                    This project demonstrates practical integration between embedded systems,
+                    web development, automation logic, and data visualization.
+                    It is suitable as an IoT portfolio project, engineering final project,
+                    or smart home prototype.
+                </p>
+            </section>
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Contact us</h2>
+                    </div>
+                </div>
+
+                <p style="color: var(--muted); line-height: 1.8; margin: 0;">
+                    <a href="mailto:abdallahaldhahab123@gmail.com">Gmail<br></a>
+                    <a href="https://github.com/Abdullah-Mohammed135">GitHub</a>
+                </p>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            const ok = await verifyLogin();
+            if (!ok) return;
+            startGlobalLiveMonitor();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity - Smart House</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard-shell">
+
+        <aside class="sidebar">
+            <a href="/" class="logo">
+                <img src="{{ url_for('static', filename='image/SH.png') }}" class="logo-img">
+
+                <div class="logo-text-group">
+                    <span class="logo-text">Smart House</span>
+                    <span class="logo-sub">Control Center</span>
+                </div>
+            </a>
+
+            <nav class="nav-section">
+                <div class="nav-label">Main</div>
+
+                <a href="/" class="nav-item">
+                    <span class="nav-icon">⌂</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="/stats" class="nav-item">
+                    <span class="nav-icon">◔</span>
+                    <span>Statistics</span>
+                </a>
+
+                <a href="/activity" class="nav-item active">
+                    <span class="nav-icon">☰</span>
+                    <span>Activity</span>
+                </a>
+
+                <a href="/about" class="nav-item">
+                    <span class="nav-icon">ℹ</span>
+                    <span>About</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="live-chip" data-live-chip>
+                    <span class="live-dot"></span>
+                    <span data-live-text>Live</span>
+                </div>
+
+                <button class="logout-btn" onclick="logoutJWT()">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <section class="page-header">
+                <div>
+                    <h1 class="page-title">Activity</h1>
+                    <p class="page-subtitle">Recent system actions and dashboard control history</p>
+                </div>
+            </section>
+
+            <section class="content-card">
+                <div class="card-header-row">
+                    <div>
+                        <h2 class="card-title">Recent Logs</h2>
+                        <p class="card-subtitle">Latest relay, buzzer, servo, RGB, and mode actions</p>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="logs-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Device</th>
+                                <th>Action</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityTable">
+                            <tr>
+                                <td colspan="4">Loading activity...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='common.js') }}"></script>
+    <script>
+        async function loadActivity() {
+            try {
+                const res = await fetch("/api/logs", {
+                    headers: authHeaders()
+                });
+
+                if (res.status === 401) {
+                    logoutJWT();
+                    return;
+                }
+
+                const data = await res.json();
+                const table = document.getElementById("activityTable");
+                table.innerHTML = "";
+
+                if (!data.length) {
+                    table.innerHTML = '<tr><td colspan="4">No activity yet</td></tr>';
+                    return;
+                }
+
+                data.forEach(item => {
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td>${item.timestamp}</td>
+                        <td>${item.device}</td>
+                        <td>${item.action}</td>
+                        <td>${item.value}</td>
+                    `;
+                    table.appendChild(row);
+                });
+            } catch (error) {
+                document.getElementById("activityTable").innerHTML =
+                    '<tr><td colspan="4">Failed to load activity</td></tr>';
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const ok = await verifyLogin();
+            if (!ok) return;
+
+            startGlobalLiveMonitor();
+            loadActivity();
+            setInterval(loadActivity, 5000);
+        });
+    </script>
+</body>
+</html>
